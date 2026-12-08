@@ -1,7 +1,8 @@
-import { CaptureUpdateAction, convertToExcalidrawElements, getCommonBounds, getVisibleSceneBounds, newElementWith, restoreElements } from "@excalidraw/excalidraw";
+import { CaptureUpdateAction, getCommonBounds, getVisibleSceneBounds, newElementWith, restoreElements } from "@excalidraw/excalidraw";
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
+import { notationWarnings } from "../../shared/tools";
 import { api as ipc } from "./api";
-import { type El, fitText, followBindings, inspect, layout, legendFor, settleFrames, withDefaultFont, wrapInFrame } from "./layout";
+import { type El, fitText, followBindings, inspect, layout, settleFrames, withMeaningProps } from "./layout";
 
 const r = (n: number) => Math.round(n);
 
@@ -20,7 +21,37 @@ export const compact = (el: El) => ({
   ...(el.link && { link: el.link }),
   ...(el.type === "frame" && { name: el.name }),
   ...(el.type === "image" && { fileId: el.fileId }),
+  ...(el.customData?.focalReason && { focalReason: el.customData.focalReason }),
+  ...(el.customData?.fillReason && { fillReason: el.customData.fillReason }),
+  ...(el.customData?.goal && { goal: true }),
 });
+
+/** An old draw_mermaid result: the converter's picture fallback (an SVG whose root id is mermaid-to-excalidraw-N), not shapes. */
+function mermaidPictures(api: ExcalidrawImperativeAPI, els: readonly El[]): string[] {
+  const files = api.getFiles();
+  const isMermaid = (url?: string) => {
+    if (!url?.startsWith("data:image/svg+xml")) return false;
+    try { const body = url.slice(url.indexOf(",") + 1); return (url.includes(";base64,") ? atob(body) : decodeURIComponent(body)).includes("mermaid-to-excalidraw"); }
+    catch { return false; }
+  };
+  return els.filter((e) => e.type === "image" && !e.isDeleted && isMermaid(files[e.fileId]?.dataURL)).map((e) => `image ${e.id} is a Mermaid picture, not shapes: redraw it with draw_elements or draw_mermaid, then delete it`);
+}
+
+/** Mermaid output as a skeleton for the draw_elements path: <br> becomes a line break, reasons land on the node they name. */
+function mermaidSkeleton(elements: El[], reasons: Record<string, { focalReason?: string; fillReason?: string }> = {}): El[] {
+  const br = (t: unknown) => (typeof t === "string" ? t.replace(/<br\s*\/?>/gi, "\n") : t);
+  const unknown = Object.keys(reasons).filter((k) => !elements.some((e) => e.id === k));
+  if (unknown.length) throw new Error(`reasons name nodes that are not in the diagram: ${unknown.join(", ")}`);
+  return elements.map((e) => (e.type === "arrow" && e.start?.id && e.end?.id
+    // Mermaid's curved points go; the app routes the arrow like a draw_elements one (elbowed, tree fan-out on one trunk)
+    ? (({ points: _p, width: _w, height: _h, roundness: _r, ...a }) => ({ ...a, elbowed: true, ...(a.label?.text !== undefined && { label: { ...a.label, text: br(a.label.text) } }) }))(e)
+    : {
+    ...e,
+    ...(e.text !== undefined && { text: br(e.text) }),
+    ...(e.label?.text !== undefined && { label: { ...e.label, text: br(e.label.text) } }),
+    ...reasons[e.id],
+  }));
+}
 
 const GAP = 120;
 
@@ -114,7 +145,7 @@ export async function runCanvasTool(api: ExcalidrawImperativeAPI, tool: string, 
   switch (tool) {
     case "draw_elements": {
       const renamed = dedupeIds(api, args.elements ?? []);
-      const { elements, parked, warnings } = layout(args.elements ?? [], { frame: args.frame });
+      const { elements, parked, warnings } = layout(args.elements ?? [], { frame: args.frame, goal: args.goal });
       const res: any = add(api, elements, args.placement ?? "auto", selectedIds);
       if (renamed.length) res.renamed = renamed; // ids that were already on the canvas got a suffix; use the new ids from `created`
       if (parked.length) res.parked = parked.map((id) => `${id} was moved by the app (it sat on a node, or its leader crossed something); its leader follows`);
@@ -143,7 +174,7 @@ export async function runCanvasTool(api: ExcalidrawImperativeAPI, tool: string, 
         if (row) cx += w + GAP; else cy += h + (im.caption ? GAP : 0) + GAP;
       }
       const renamed = dedupeIds(api, skeleton);
-      const { elements, parked, warnings } = layout(skeleton, { frame: args.frame });
+      const { elements, parked, warnings } = layout(skeleton, { frame: args.frame, goal: args.goal });
       const res: any = add(api, elements, args.placement ?? "auto", selectedIds);
       res.files = fileIds;
       if (renamed.length) res.renamed = renamed;
@@ -154,10 +185,16 @@ export async function runCanvasTool(api: ExcalidrawImperativeAPI, tool: string, 
       const { parseMermaidToExcalidraw } = await import("@excalidraw/mermaid-to-excalidraw");
       // extra keys reach mermaid.initialize(): wider ranks so edge labels fit between nodes
       const { elements, files } = await parseMermaidToExcalidraw(args.definition, { flowchart: { curve: "linear", rankSpacing: 150, nodeSpacing: 70 } } as any);
-      if (files) api.addFiles(Object.values(files) as any);
-      let els = convertToExcalidrawElements(withDefaultFont(elements as any), { regenerateIds: true });
-      if (args.frame) els = wrapInFrame([...els, ...legendFor(els)], String(args.frame));
-      return withWarnings(add(api, els, args.placement ?? "auto", selectedIds), inspect(els));
+      // Mermaid only places the boxes (ADR-0011): a diagram it can only render as a picture never reaches the canvas
+      if ((files && Object.keys(files).length) || (elements as El[]).some((e) => e.type === "image"))
+        throw new Error("Mermaid could not turn this diagram into shapes (it returned a picture). Draw it with draw_elements instead.");
+      const skeleton = mermaidSkeleton(elements as El[], args.reasons);
+      const renamed = dedupeIds(api, skeleton);
+      const { elements: els, parked, warnings } = layout(skeleton, { frame: args.frame, goal: args.goal });
+      const res: any = add(api, els, args.placement ?? "auto", selectedIds);
+      if (renamed.length) res.renamed = renamed;
+      if (parked.length) res.parked = parked;
+      return withWarnings(res, warnings);
     }
     case "read_canvas": {
       const scene = api.getSceneElements();
@@ -169,8 +206,9 @@ export async function runCanvasTool(api: ExcalidrawImperativeAPI, tool: string, 
       }
       if (Array.isArray(args.ids) && args.ids.length) els = els.filter((e) => args.ids.includes(e.id) || args.ids.includes(e.frameId));
       const scoped = args.selection_only || args.frame || (Array.isArray(args.ids) && args.ids.length);
-      if (!scoped && els.length > 150) return { selectedIds, frames, elements: [], hint: `${els.length} elements on the canvas; pass frame (name or id) or ids to read one part` };
-      return { selectedIds, frames, elements: els.map(compact) };
+      const pictures = mermaidPictures(api, scoped ? els : scene);
+      if (!scoped && els.length > 150) return { selectedIds, frames, elements: [], hint: `${els.length} elements on the canvas; pass frame (name or id) or ids to read one part`, ...(pictures.length && { warnings: pictures }) };
+      return { selectedIds, frames, elements: els.map(compact), ...(pictures.length && { warnings: pictures }) };
     }
     case "update_elements": {
       const updates: El[] = args.updates ?? [];
@@ -179,20 +217,21 @@ export async function runCanvasTool(api: ExcalidrawImperativeAPI, tool: string, 
       const next = api.getSceneElementsIncludingDeleted().map((e: El) => {
         const u = updates.find((u) => u.id === e.id);
         if (!u) return e;
-        const { id: _id, ...props } = u;
+        const { id: _id, ...raw } = u;
+        const props = withMeaningProps(e, raw);
         if (e.type === "text" && !e.containerId && props.width > 0) { const t = fitText(String(props.text ?? e.originalText ?? e.text), props.width, String(e.text), e.width); if (t !== (props.text ?? e.text)) props.text = t; } // a free text wraps to the given width
         if (props.text !== undefined && e.type === "text") props.originalText = props.text;
         if (props.points && e.type === "arrow") props.fixedSegments = null; // new points: old fixed segments are stale
         return newElementWith(e, props);
       });
       const restored = restoreElements(next, null, { refreshDimensions: true, repairBindings: true }) as El[];
-      const final = settleFrames(followBindings(restored, new Set(updates.map((u) => u.id))));
-      api.updateScene({ elements: final, captureUpdate: CaptureUpdateAction.IMMEDIATELY });
-      // a move re-routes bound arrows, so inspect the touched frames the same way a fresh batch is inspected
       const ids = new Set(updates.map((u) => u.id));
+      const final = settleFrames(followBindings(restored, ids), new Set(), ids);
+      api.updateScene({ elements: final, captureUpdate: CaptureUpdateAction.IMMEDIATELY });
+      // a move re-routes bound arrows, so inspect the touched frames the same way a fresh batch is inspected; the meaning rules too
       const frames = new Set(final.filter((e: El) => ids.has(e.id)).map((e: El) => (e.type === "frame" ? e.id : e.frameId)).filter(Boolean));
       const scope = final.filter((e: El) => !e.isDeleted && (frames.has(e.frameId) || frames.has(e.id) || ids.has(e.id)));
-      return withWarnings({ updated: updates.map((u) => u.id) }, inspect(scope));
+      return withWarnings({ updated: updates.map((u) => u.id) }, [...inspect(scope), ...notationWarnings(scope, { framed: true }), ...mermaidPictures(api, scope)]);
     }
     case "delete_elements": {
       const ids = new Set<string>(args.ids ?? []);
@@ -206,7 +245,8 @@ export async function runCanvasTool(api: ExcalidrawImperativeAPI, tool: string, 
       for (const e of scene as El[]) if (e.frameId && ids.has(e.frameId)) ids.add(e.id);
       for (const e of scene as El[]) if (ids.has(e.id)) for (const b of e.boundElements ?? []) if (b.type === "text") ids.add(b.id);
       const next = scene.map((e: El) => (ids.has(e.id) ? newElementWith(e, { isDeleted: true }) : e));
-      api.updateScene({ elements: restoreElements(next, null, { repairBindings: true }), captureUpdate: CaptureUpdateAction.IMMEDIATELY });
+      // the legend of a diagram that lost an element follows (a deleted frame takes its legend along above)
+      api.updateScene({ elements: settleFrames(restoreElements(next, null, { repairBindings: true }) as El[], new Set(), ids), captureUpdate: CaptureUpdateAction.IMMEDIATELY });
       return { deleted: [...ids] };
     }
     default:

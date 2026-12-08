@@ -112,7 +112,7 @@
    "width": 16,
    "height": 16,
    "backgroundColor": "#e8590c",
-   "strokeColor": "#e8590c",
+   "strokeColor": "#0072b2", "focalReason": "Fixture focus",
    "strokeWidth": 2,
    "fillStyle": "solid"
   },

@@ -13,7 +13,7 @@
 | State | Treatment |
 |---|---|
 | default | module rectangle (grey `#e9ecef`) |
-| blocked | `strokeStyle "dashed"`, focal treatment (`strokeColor "#e8590c"`, `strokeWidth 2`) |
+| blocked | `strokeStyle "dashed"`, focal treatment (`focalReason: "Blocked"` + a focus `strokeColor` you pick) |
 | waiting / external | external color (`#ffc9c9`), `strokeStyle "dashed"` |
 | done | grey, `opacity 60` |
 

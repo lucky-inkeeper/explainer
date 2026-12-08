@@ -1,5 +1,5 @@
 // Layout fixtures replayed in the running dev app over CDP (ADR-0005). Needs `EXPLAINER_DEBUG_PORT=9222 npx electron-vite dev`; skips otherwise.
-// Fixtures: test/layout/fixtures/<type>.json, harvested by test/layout/harvest.mjs. Optional `then`: a second batch drawn at exact positions onto the first (canvas frame upkeep). Each asserts: no warnings, every element inside the frame and in it (frameId), legend present and below all content.
+// Fixtures: test/layout/fixtures/<type>.json, harvested by test/layout/harvest.mjs. Optional `then`: a second batch drawn at exact positions onto the first (canvas frame upkeep). Each asserts: no warnings, every element inside the frame and in it (frameId), a legend exactly when there is a meaning to explain, below all content.
 // Mark a fixture that still warns: node test/layout/harvest.mjs --todo (writes its current warnings into `todo`).
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -35,13 +35,13 @@ test("layout fixtures", async (t) => {
           const isLegend = (e) => (e.groupIds?.[0] ?? "").startsWith(window.__layout.NOTATION.legendGroup);
           const content = o.elements.filter((e) => e.type !== "frame" && !isLegend(e));
           const legendTop = Math.min(...o.elements.filter(isLegend).map((e) => bb(e)[1]));
-          return { warnings: o.warnings, outside: o.elements.filter((e) => e.type !== "frame" && !inside(e)).map((e) => e.id), unframed: o.elements.filter((e) => e.type !== "frame" && e.frameId !== fr.id).map((e) => e.id), underLegend: content.filter((e) => bb(e)[3] > legendTop).map((e) => e.id), legend: o.elements.some(isLegend), count: o.elements.length };
+          return { warnings: o.warnings, outside: o.elements.filter((e) => e.type !== "frame" && !inside(e)).map((e) => e.id), unframed: o.elements.filter((e) => e.type !== "frame" && e.frameId !== fr.id).map((e) => e.id), underLegend: content.filter((e) => bb(e)[3] > legendTop).map((e) => e.id), legend: o.elements.some(isLegend), wantsLegend: window.__layout.legendItems(content).length > 0, count: o.elements.length };
         })()`);
         if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);
         const v = r.result.value;
         assert.deepEqual(v.warnings, [], "warnings");
         assert.deepEqual(v.outside, [], "elements outside the frame");
-        assert.equal(v.legend, true, "legend strip present");
+        assert.equal(v.legend, v.wantsLegend, "a legend strip exactly when the diagram has a meaning to explain (ADR-0011)");
         assert.deepEqual(v.unframed, [], "elements without the frame's frameId");
         assert.deepEqual(v.underLegend, [], "elements that reach below the legend top");
       });

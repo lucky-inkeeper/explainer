@@ -1,6 +1,6 @@
 # ADR-0002: `@excalidraw/excalidraw` package, unchanged; agent draws via in-process MCP tools
 
-Date: 2026-08-29. Status: accepted.
+Date: 2026-08-29. Status: accepted. Partly replaced by ADR-0011 (`draw_mermaid` is a placement helper; `open_drawing` can create).
 
 ## Decision
 Use the npm package (not a fork). The chat lives in a native Excalidraw `Sidebar`. The agent draws through five MCP tools served by the app itself; tool calls execute in the renderer against `excalidrawAPI`.

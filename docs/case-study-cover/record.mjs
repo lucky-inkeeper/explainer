@@ -1,10 +1,10 @@
 // Deterministic capture: pause every animation, set currentTime per frame, screenshot.
 import fs from "node:fs";
-// PHONE=1: index-phone.html at 540x960 into frames-phone/.
-const PHONE = !!process.env.PHONE;
-const FPS = 30, DUR = 8, OUT = PHONE ? "frames-phone" : "frames";
-const [W, H] = PHONE ? [540, 960] : [1200, 630];
-const PAGE = PHONE ? "index-phone.html" : "index.html";
+// PHONE=1: index-phone.html at 540x960 into frames-phone/. CARD=1: index-card.html at 960x720 into frames-card/.
+const PHONE = !!process.env.PHONE, CARD = !!process.env.CARD;
+const FPS = 30, DUR = 8, OUT = PHONE ? "frames-phone" : CARD ? "frames-card" : "frames";
+const [W, H] = PHONE ? [540, 960] : CARD ? [960, 720] : [1200, 630];
+const PAGE = PHONE ? "index-phone.html" : CARD ? "index-card.html" : "index.html";
 const PORT = process.env.PORT ?? "8765";
 fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT);
 const tab = await (await fetch(`http://127.0.0.1:9223/json/new?http://127.0.0.1:${PORT}/${PAGE}`, { method: "PUT" })).json();
@@ -23,4 +23,5 @@ for (let f = 0; f < FPS * DUR; f++) {
   fs.writeFileSync(`${OUT}/${String(f).padStart(4, "0")}.png`, Buffer.from(data, "base64"));
 }
 console.log("frames", FPS * DUR, "tab", tab.id);
+await call("Target.closeTarget", { targetId: tab.id }).catch(() => {});
 process.exit(0);

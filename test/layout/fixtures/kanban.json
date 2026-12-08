@@ -127,7 +127,7 @@
    "fontSize": 14,
    "fontFamily": 102,
    "textAlign": "right",
-   "strokeColor": "#e8590c",
+   "strokeColor": "#0072b2", "focalReason": "Fixture focus",
    "groupIds": [
     "g-wip"
    ]
@@ -195,7 +195,7 @@
    "y": 60,
    "width": 208,
    "height": 72,
-   "backgroundColor": "#e9ecef",
+   "backgroundColor": "#ffffff",
    "fillStyle": "solid",
    "groupIds": [
     "g-b1",
@@ -229,7 +229,7 @@
    "y": 144,
    "width": 208,
    "height": 72,
-   "backgroundColor": "#e9ecef",
+   "backgroundColor": "#ffffff",
    "fillStyle": "solid",
    "groupIds": [
     "g-b2",
@@ -263,7 +263,7 @@
    "y": 228,
    "width": 208,
    "height": 72,
-   "backgroundColor": "#e9ecef",
+   "backgroundColor": "#ffffff",
    "fillStyle": "solid",
    "groupIds": [
     "g-b3",
@@ -297,7 +297,7 @@
    "y": 60,
    "width": 208,
    "height": 72,
-   "backgroundColor": "#e9ecef",
+   "backgroundColor": "#ffffff",
    "fillStyle": "solid",
    "groupIds": [
     "g-w1",
@@ -331,7 +331,7 @@
    "y": 144,
    "width": 208,
    "height": 72,
-   "backgroundColor": "#e9ecef",
+   "backgroundColor": "#ffffff",
    "fillStyle": "solid",
    "groupIds": [
     "g-w2",
@@ -365,7 +365,7 @@
    "y": 228,
    "width": 208,
    "height": 72,
-   "backgroundColor": "#e9ecef",
+   "backgroundColor": "#ffffff",
    "fillStyle": "solid",
    "groupIds": [
     "g-w3",
@@ -399,10 +399,10 @@
    "y": 312,
    "width": 208,
    "height": 72,
-   "backgroundColor": "#e9ecef",
+   "backgroundColor": "#ffffff",
    "fillStyle": "solid",
    "strokeStyle": "dashed",
-   "strokeColor": "#e8590c",
+   "strokeColor": "#0072b2", "focalReason": "Fixture focus",
    "strokeWidth": 2,
    "groupIds": [
     "g-w4",
@@ -436,7 +436,7 @@
    "y": 60,
    "width": 208,
    "height": 72,
-   "backgroundColor": "#e9ecef",
+   "backgroundColor": "#ffffff",
    "fillStyle": "solid",
    "groupIds": [
     "g-r1",
@@ -470,7 +470,7 @@
    "y": 60,
    "width": 208,
    "height": 72,
-   "backgroundColor": "#e9ecef",
+   "backgroundColor": "#ffffff",
    "fillStyle": "solid",
    "opacity": 60,
    "groupIds": [
@@ -506,7 +506,7 @@
    "y": 144,
    "width": 208,
    "height": 72,
-   "backgroundColor": "#e9ecef",
+   "backgroundColor": "#ffffff",
    "fillStyle": "solid",
    "opacity": 60,
    "groupIds": [

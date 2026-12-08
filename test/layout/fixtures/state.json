@@ -23,7 +23,7 @@
    "y": 120,
    "width": 160,
    "height": 60,
-   "backgroundColor": "#a5d8ff",
+   "backgroundColor": "#ffffff",
    "fillStyle": "solid",
    "roundness": {
     "type": 3
@@ -40,7 +40,7 @@
    "y": 300,
    "width": 160,
    "height": 60,
-   "backgroundColor": "#a5d8ff",
+   "backgroundColor": "#ffffff",
    "fillStyle": "solid",
    "roundness": {
     "type": 3
@@ -57,12 +57,12 @@
    "y": 480,
    "width": 160,
    "height": 60,
-   "backgroundColor": "#a5d8ff",
+   "backgroundColor": "#ffffff",
    "fillStyle": "solid",
    "roundness": {
     "type": 3
    },
-   "strokeColor": "#e8590c",
+   "strokeColor": "#0072b2", "focalReason": "Fixture focus",
    "strokeWidth": 2,
    "label": {
     "text": "Past due"
@@ -75,7 +75,7 @@
    "y": 480,
    "width": 160,
    "height": 60,
-   "backgroundColor": "#a5d8ff",
+   "backgroundColor": "#ffffff",
    "fillStyle": "solid",
    "roundness": {
     "type": 3
@@ -92,7 +92,7 @@
    "y": 300,
    "width": 160,
    "height": 60,
-   "backgroundColor": "#a5d8ff",
+   "backgroundColor": "#ffffff",
    "fillStyle": "solid",
    "roundness": {
     "type": 3

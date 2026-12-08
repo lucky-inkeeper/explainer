@@ -1,10 +1,10 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
-import { Excalidraw, MainMenu, WelcomeScreen, getSceneVersion, loadFromBlob, serializeAsJSON } from "@excalidraw/excalidraw";
+import { CaptureUpdateAction, Excalidraw, MainMenu, WelcomeScreen, getSceneVersion, loadFromBlob, serializeAsJSON } from "@excalidraw/excalidraw";
 import type { ExcalidrawImperativeAPI, ExcalidrawInitialDataState } from "@excalidraw/excalidraw/types";
 import { api } from "./api";
 import { runCanvasTool } from "./canvas";
-import { DEFAULT_FONT, FONTS, inspect, layout, settleFrames } from "./layout";
-import { NOTATION, classify, isFocal } from "../../shared/tools";
+import { DEFAULT_FONT, FONTS, inspect, layout, rebuildLegends, settleFrames } from "./layout";
+import { NOTATION, classify, isFocal, legendItems } from "../../shared/tools";
 import { Minimap, type MinimapHandle } from "./Minimap";
 
 const LIB_KEY = "explainer-library";
@@ -56,6 +56,8 @@ export const Pane = forwardRef<PaneHandle, Props>(function Pane({ file, dark, fo
   const selected = useRef<string[]>([]);
   const wrap = useRef<HTMLDivElement>(null);
   const saveTimer = useRef<number>(undefined);
+  const legendTimer = useRef<number>(undefined);
+  const versions = useRef<Map<string, number> | null>(null);
   const minimap = useRef<MinimapHandle>(null);
   const onDarkRef = useRef(onDark); onDarkRef.current = onDark;
   const darkRef = useRef(dark); darkRef.current = dark;
@@ -149,7 +151,7 @@ export const Pane = forwardRef<PaneHandle, Props>(function Pane({ file, dark, fo
   // hooks for CDP drivers (test/eval, Claude Code) in dev and in the packaged app alike: they drive the focused pane
   useEffect(() => {
     if (!focused || !xapi) return;
-    Object.assign(window as any, { __xapi: xapi, __canvas: (tool: string, args: any) => runCanvasTool(xapi, tool, args, selected.current), __layout: { layout, inspect, settleFrames, classify, isFocal, NOTATION } });
+    Object.assign(window as any, { __xapi: xapi, __canvas: (tool: string, args: any) => runCanvasTool(xapi, tool, args, selected.current), __layout: { layout, inspect, settleFrames, classify, isFocal, legendItems, NOTATION } });
   }, [focused, xapi]);
 
   const onChange = useCallback((elements: readonly any[], appState: any, files: any) => {
@@ -180,6 +182,24 @@ export const Pane = forwardRef<PaneHandle, Props>(function Pane({ file, dark, fo
     lastSaved.current = sig;
     window.clearTimeout(saveTimer.current);
     saveTimer.current = window.setTimeout(() => api.invoke("file:write", file, serializeAsJSON(elements as any, appState, files, "local")), 800);
+    // the legend follows hand edits too (ADR-0011): once the edit settles, rebuild the legend of every frame that changed
+    window.clearTimeout(legendTimer.current);
+    legendTimer.current = window.setTimeout(() => {
+      const x = xapiRef.current;
+      if (!x) return;
+      const st = x.getAppState() as any;
+      if (st.newElement || st.resizingElement || st.editingTextElement || st.selectedElementsAreBeingDragged) return; // the next change retries
+      const els = x.getSceneElementsIncludingDeleted() as any[];
+      const prev = versions.current;
+      versions.current = new Map(els.map((e) => [e.id, e.version]));
+      if (!prev) return; // first look after load: an old diagram stays as it is until someone edits it
+      const changed = new Set(els.filter((e) => prev.get(e.id) !== e.version && !(e.groupIds?.[0] ?? "").startsWith(NOTATION.legendGroup)).map((e) => e.id));
+      if (!changed.size) return;
+      const out = rebuildLegends(els, changed);
+      if (out === els) return;
+      x.updateScene({ elements: out, captureUpdate: CaptureUpdateAction.NEVER });
+      versions.current = new Map(out.map((e: any) => [e.id, e.version]));
+    }, 700);
   }, [file]);
 
   const share = useCallback(async (elements: readonly any[], appState: any, files: any) => {

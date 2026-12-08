@@ -204,7 +204,7 @@
    "roundness": {
     "type": 3
    },
-   "strokeColor": "#e8590c",
+   "strokeColor": "#0072b2", "focalReason": "Fixture focus",
    "strokeWidth": 2,
    "groupIds": [
     "gdata"
@@ -383,7 +383,7 @@
     "id": "rdsb"
    },
    "strokeStyle": "dashed",
-   "strokeColor": "#e8590c",
+   "strokeColor": "#0072b2", "focalReason": "Fixture focus",
    "strokeWidth": 2,
    "endArrowhead": "triangle",
    "label": {

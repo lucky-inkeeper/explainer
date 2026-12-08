@@ -9,7 +9,7 @@
    "y": 0,
    "width": 160,
    "height": 60,
-   "backgroundColor": "#a5d8ff",
+   "backgroundColor": "#ffffff",
    "fillStyle": "solid",
    "label": {
     "text": "Client"
@@ -22,7 +22,7 @@
    "y": 0,
    "width": 160,
    "height": 60,
-   "backgroundColor": "#a5d8ff",
+   "backgroundColor": "#ffffff",
    "fillStyle": "solid",
    "label": {
     "text": "Gateway"
@@ -35,7 +35,7 @@
    "y": 0,
    "width": 160,
    "height": 60,
-   "backgroundColor": "#a5d8ff",
+   "backgroundColor": "#ffffff",
    "fillStyle": "solid",
    "label": {
     "text": "Service"

@@ -94,7 +94,9 @@ export function App() {
   /** A drawing the agent names: a path, "folder/name" or a name. Two drawings with one name: the error lists both paths. */
   const resolve = async (name: string): Promise<string> => {
     const all: DrawingInfo[] = (await api.invoke("drawings:list")).files;
-    const hits = all.filter((f) => f.path === name || f.name === name || `${f.folder}/${f.name}` === name);
+    const match = (eq: (a: string, b: string) => boolean) => all.filter((f) => f.path === name || eq(f.name, name) || eq(`${f.folder}/${f.name}`, name));
+    let hits = match((a, b) => a === b);
+    if (!hits.length) hits = match((a, b) => a.toLowerCase() === b.toLowerCase()); // "pricing/HRWAY.id redesign" finds the drawing
     if (hits.length === 1) return hits[0].path;
     if (hits.length) throw new Error(`"${name}" matches ${hits.length} drawings, pass one path: ${hits.map((f) => f.path).join(", ")}`);
     throw new Error(`no drawing "${name}". open_drawing without a name lists them`);
@@ -116,10 +118,18 @@ export function App() {
     openTab(p);
     return ready(p);
   };
-  const openDrawing = async ({ name, split }: { name?: string; split?: boolean }) => {
+  const openDrawing = async ({ name, split, create }: { name?: string; split?: boolean; create?: boolean }) => {
     if (!name) {
       const all: DrawingInfo[] = (await api.invoke("drawings:list")).files;
       return { onScreen: panesRef.current.map(shortName), drawings: all.map((f) => (f.folder ? `${f.folder}/${f.name}` : f.name)) };
+    }
+    if (create) {
+      // a full path names an existing drawing; anything else goes through the gallery's name rules
+      const made = name.includes(".excalidraw") && name.startsWith("/") ? { path: await resolve(name), created: false } : await api.invoke("drawings:create", name);
+      openTab(made.path);
+      const i = await ready(made.path);
+      const frames = (handles.current[i]?.api?.getSceneElements() ?? []).filter((e: any) => e.type === "frame").map((e: any) => e.name);
+      return { drawing: shortName(made.path), created: made.created, ...(!made.created && { frames }), onScreen: panesRef.current.map(shortName) };
     }
     const p = await resolve(name);
     if (split && !panesRef.current.includes(p)) {

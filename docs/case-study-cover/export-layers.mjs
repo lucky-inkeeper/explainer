@@ -2,9 +2,10 @@
 import fs from "node:fs";
 const LEGEND = (e) => e.groupIds?.some((g) => g.startsWith("legend-"));
 // PHONE=1: the portrait cover (frame "Explainer case study cover (phone)") into layers-phone/, no legend step.
-const PHONE = !!process.env.PHONE;
-const FRAME = PHONE ? "KOc8QHIWDhHl8JgMgnm-5" : "TvjYz708Cb4kNPsC2oHKn";
-const OUT = PHONE ? "layers-phone" : "layers";
+// CARD=1: the 4:3 Home card cover (frame "Explainer case study cover (card)") into layers-card/, no legend step.
+const PHONE = !!process.env.PHONE, CARD = !!process.env.CARD;
+const FRAME = PHONE ? "KOc8QHIWDhHl8JgMgnm-5" : CARD ? "ErBy4_ThIjKc-NDBr0k8y" : "TvjYz708Cb4kNPsC2oHKn";
+const OUT = PHONE ? "layers-phone" : CARD ? "layers-card" : "layers";
 const STEPS = PHONE ? {
   you: ["p-you"],
   claude: ["p-a1", "p-claude"],
@@ -13,6 +14,14 @@ const STEPS = PHONE ? {
   layout: ["p-a4", "p-layout"],
   canvas: ["p-a5", "p-canvas"],
   back: ["p-back"],
+} : CARD ? {
+  you: ["c-you"],
+  claude: ["c-a1", "c-claude"],
+  mcp: ["c-a2", "c-mcp"],
+  check: ["c-a3", "c-check"],
+  layout: ["c-a4", "c-layout"],
+  canvas: ["c-a5", "c-canvas"],
+  back: ["c-back"],
 } : {
   you: ["you-2"],
   claude: ["a1-2", "claude"],

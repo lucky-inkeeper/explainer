@@ -8,6 +8,7 @@ import { serveMcp } from "./mcp";
 import { agentInstructions } from "../shared/tools";
 import { diagramRules } from "./rules";
 import { backupSuffix, historyName, toPrune } from "./lib/history";
+import { EXT, planDrawing, safeName } from "./lib/names";
 import { shareScene } from "./share";
 import { del, put } from "@vercel/blob";
 import type { AppState, DrawingInfo, DrawingList, McpStatus } from "../shared/types";
@@ -156,9 +157,7 @@ handle("file:new", (_e, folder?: string | null) => {
 });
 
 // ---- drawings gallery: data/drawings/<folder?>/<name>.excalidraw, thumbnails in data/drawings/.thumbs
-const EXT = ".excalidraw";
 const THUMBS = path.join(DIRS.drawings, ".thumbs");
-const safeName = (n: string) => n.replace(/[\/\\:]/g, "-").replace(/\.excalidraw$/i, "").trim();
 /** A gallery folder: one level under data/drawings, never "", "." or "..". */
 const folderDir = (name: string) => { const d = path.join(DIRS.drawings, safeName(String(name))); if (!insideDir(DIRS.drawings, d) || path.dirname(d) !== DIRS.drawings) throw new Error(`bad folder name: ${name}`); return d; };
 const thumbFile = (p: string, mtime: number) => path.join(THUMBS, `${createHash("md5").update(p).digest("hex")}-${Math.round(mtime)}.jpg`);
@@ -214,6 +213,18 @@ handle("drawings:list", () => listDrawings());
 handle("drawings:rename", (_e, p: string, name: string) => { mustBeDrawing(p); return moveDrawing(p, path.join(path.dirname(p), safeName(name) + EXT)); });
 handle("drawings:move", (_e, p: string, folder: string | null) => { mustBeDrawing(p); return moveDrawing(p, path.join(folder ? folderDir(folder) : DIRS.drawings, path.basename(p))); });
 handle("drawings:delete", async (_e, p: string) => { mustBeDrawing(p); await shell.trashItem(p); retarget(p, null); });
+// open_drawing create: true. An existing drawing (any letter case) is returned untouched, never replaced.
+handle("drawings:create", (_e, name: string) => {
+  const plan = planDrawing(name, listDrawings());
+  const p = path.join(plan.folder ? folderDir(plan.folder) : DIRS.drawings, plan.name + EXT);
+  const shown = plan.folder ? `${plan.folder}/${plan.name}` : plan.name;
+  if (plan.exists) return { path: p, name: shown, created: false };
+  fs.mkdirSync(path.dirname(p), { recursive: true });
+  fs.writeFileSync(p, JSON.stringify({ type: "excalidraw", version: 2, source: "explainer", elements: [], appState: {}, files: {} }), { flag: "wx" });
+  const st = readState();
+  writeState({ ...st, created: { ...(st.created ?? {}), [p]: Date.now() } });
+  return { path: p, name: shown, created: true };
+});
 handle("drawings:newFolder", (_e, name: string) => { fs.mkdirSync(folderDir(name), { recursive: true }); });
 const folderFiles = (dir: string) => fs.readdirSync(dir).filter((f) => f.endsWith(EXT)).map((f) => path.join(dir, f));
 handle("drawings:renameFolder", (_e, name: string, next: string) => {

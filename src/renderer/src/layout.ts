@@ -4,7 +4,7 @@
  * Entry points: layout() for a skeleton batch, inspect() for converted elements. In dev both hang on window.__layout; test/layout.test.mjs replays fixtures through them.
  */
 import { FONT_FAMILY, convertToExcalidrawElements, getCommonBounds, newElementWith } from "@excalidraw/excalidraw";
-import { KINDS, NOTATION, classify, isFocal, notationWarnings } from "../../shared/tools";
+import { INK, KINDS, NOTATION, borderFor, classify, legendItems, notationWarnings, type LegendItem } from "../../shared/tools";
 
 /** Web fonts (Google Fonts, loaded in index.html) registered as extra Excalidraw font ids. Excalidraw resolves the id to the family name for canvas drawing and measuring. */
 export const FONTS = { "Playpen Sans": 101, Inter: 102 } as const;
@@ -22,6 +22,66 @@ export const withDefaultFont = (skeleton: El[]): El[] =>
 
 // ponytail: excalidraw element types live in scattered subpaths; loose typing here, excalidraw validates at runtime
 export type El = any;
+
+const BOX_TYPES = new Set(["rectangle", "ellipse", "diamond"]);
+const lc = (c?: string | null) => (c ?? "").toLowerCase();
+const filledWith = (fill?: string | null) => { const f = lc(fill); return f && f !== "transparent" && f !== NOTATION.section.color ? f : null; };
+/** A border that carries no meaning: the darker shade of the fill, or the old ink. */
+const plainBorder = (stroke: string | null | undefined, fill: string | null | undefined) => !stroke || lc(stroke) === INK || lc(stroke) === lc(borderFor(filledWith(fill)));
+const kindWidth = (fill?: string | null) => KINDS.find((k) => k.color === lc(fill))?.strokeWidth ?? 1;
+
+/**
+ * Meanings on a skeleton (ADR-0011): focalReason / fillReason move into customData (they survive moves, copies and saves), a filled box
+ * without a picked border gets the darker shade of its fill, a focus box gets strokeWidth 2.
+ */
+export const withMeanings = (skeleton: El[]): El[] =>
+  skeleton.map((e) => {
+    if (!BOX_TYPES.has(e.type)) return e;
+    const { focalReason, fillReason, ...o } = e;
+    const cd = { ...(e.customData ?? {}) };
+    if (focalReason) cd.focalReason = String(focalReason).trim();
+    if (fillReason) cd.fillReason = String(fillReason).trim();
+    if (Object.keys(cd).length) o.customData = cd;
+    const fill = filledWith(o.backgroundColor);
+    if (!cd.focalReason && fill && (!o.strokeColor || lc(o.strokeColor) === INK)) o.strokeColor = borderFor(fill);
+    if (cd.focalReason && (o.strokeWidth ?? 1) < 2) o.strokeWidth = 2;
+    return o;
+  });
+
+/** update_elements props for a box: reasons into customData (null or "" removes), a new fill gets its border, removing focus restores the plain border. */
+export function withMeaningProps(e: El, props: El): El {
+  const p = { ...props };
+  const cd = { ...(e.customData ?? {}) }, wasFocal = !!cd.focalReason;
+  let set = false;
+  for (const k of ["focalReason", "fillReason"]) if (k in p) { const v = p[k]; delete p[k]; if (v == null || String(v).trim() === "") delete cd[k]; else cd[k] = String(v).trim(); set = true; }
+  if (set) p.customData = cd;
+  if (!BOX_TYPES.has(e.type)) return p;
+  const focal = !!cd.focalReason, fill = filledWith("backgroundColor" in p ? p.backgroundColor : e.backgroundColor);
+  if (!("strokeColor" in p) && !focal) {
+    if ("backgroundColor" in p && plainBorder(e.strokeColor, e.backgroundColor)) p.strokeColor = borderFor(fill); // the border follows the new fill
+    else if (wasFocal) p.strokeColor = borderFor(fill);
+  }
+  // a kind's line style (dashed data, thick external) leaves with its kind fill, or it stays as a difference with no meaning
+  const was = KINDS.find((k) => k.color === lc(e.backgroundColor));
+  if ("backgroundColor" in p && was && !KINDS.some((k) => k.color === lc(p.backgroundColor) && k === was)) {
+    if (was.strokeStyle && !("strokeStyle" in p)) p.strokeStyle = "solid";
+    if (was.strokeWidth && !("strokeWidth" in p) && !focal) p.strokeWidth = kindWidth(p.backgroundColor);
+  }
+  if (focal && (p.strokeWidth ?? e.strokeWidth ?? 1) < 2) p.strokeWidth = 2;
+  if (!focal && wasFocal && !("strokeWidth" in p)) p.strokeWidth = kindWidth(fill);
+  return p;
+}
+
+/** A shape's label keeps the ink color: Excalidraw gives it the container's stroke, which made every focus or tinted border color its text. */
+function inkLabels(els: El[], skeleton: El[]): El[] {
+  const picked = new Map(skeleton.filter((e) => e.id && e.label?.strokeColor).map((e) => [e.id, e.label.strokeColor]));
+  const boxes = new Set(els.filter((e) => BOX_TYPES.has(e.type)).map((e) => e.id));
+  return els.map((t) => {
+    if (t.type !== "text" || !boxes.has(t.containerId)) return t;
+    const want = picked.get(t.containerId) ?? INK;
+    return t.strokeColor === want ? t : { ...t, strokeColor: want };
+  });
+}
 
 type Box = { x: number; y: number; w: number; h: number };
 /** Estimated text width: 0.6 em per character of the longest line plus padding. The spacing pass swaps in measured widths after conversion. */
@@ -206,6 +266,32 @@ function routeEdge(edge: Edge, f: Field): Route {
   return straightBest && straightCost <= best ? straightBest : order[costs.indexOf(best)];
 }
 
+/**
+ * Tree fan-out: 3+ unlabeled elbowed arrows from one shape to targets all below it (or all right of it) share one trunk. They leave one
+ * port, turn on one line halfway to the nearest target and drop into each target, so they cannot cross the children. Returns the trunk arrows.
+ */
+function busRoutes(routed: { e: Edge; r: Route }[]): Set<{ e: Edge; r: Route }> {
+  const out = new Set<{ e: Edge; r: Route }>();
+  const bySource = new Map<string, { e: Edge; r: Route }[]>();
+  for (const x of routed) if (x.e.elbowed && !x.e.label) { const k = x.e.s.id; bySource.set(k, [...(bySource.get(k) ?? []), x]); }
+  const w = (e: El) => e.width ?? 100, h = (e: El) => e.height ?? 100;
+  for (const g of bySource.values()) {
+    if (g.length < 3) continue;
+    const s = g[0].e.s;
+    const below = g.every((x) => x.e.t.y >= s.y + h(s)), right = !below && g.every((x) => x.e.t.x >= s.x + w(s));
+    if (!below && !right) continue;
+    const near = Math.min(...g.map((x) => (below ? x.e.t.y : x.e.t.x))), at = ((below ? s.y + h(s) : s.x + w(s)) + near) / 2;
+    for (const x of g) {
+      const t = x.e.t, end = x.e.dotEnd ? 12 : 6;
+      x.r = below
+        ? { p1: [s.x + w(s) / 2, s.y + h(s) + 6], p2: [t.x + w(t) / 2, t.y - end], kind: "zv", at, elbowed: true }
+        : { p1: [s.x + w(s) + 6, s.y + h(s) / 2], p2: [t.x - end, t.y + h(t) / 2], kind: "zh", at, elbowed: true };
+      out.add(x);
+    }
+  }
+  return out;
+}
+
 /** Arrows that attach to the same side of one shape are spread 24 px apart along that side, so heads and labels do not stack. */
 function fan(routed: { e: Edge; r: Route }[]) {
   const side = (e: El, p: [number, number]) => {
@@ -314,10 +400,33 @@ function joinFrames(els: El[], fresh: Set<string>): El[] {
   });
 }
 
+const isLegend = (e: El) => (e.groupIds?.[0] ?? "").startsWith(NOTATION.legendGroup);
+
+/**
+ * The legend is the last step (ADR-0011): every frame touched by a change gets its legend rebuilt from its content, so it never states a
+ * meaning the diagram lost or misses one it gained. A legend whose items did not change stays as it is. `changed`: ids of elements added,
+ * updated or deleted; an untouched frame keeps its legend, so an old diagram changes only when someone edits it.
+ */
+export function rebuildLegends(els: El[], changed: Set<string>): El[] {
+  const touched = new Set<string>();
+  for (const e of els) if (changed.has(e.id)) { if (e.type === "frame") touched.add(e.id); else if (e.frameId) touched.add(e.frameId); }
+  const drop = new Set<string>(), add: El[] = [];
+  for (const f of els) {
+    if (f.type !== "frame" || f.isDeleted || !touched.has(f.id)) continue;
+    const kids = els.filter((e) => e.frameId === f.id && !e.isDeleted), legend = kids.filter(isLegend), content = kids.filter((e) => !isLegend(e));
+    const items = legendItems(content);
+    if (!legend.length && !items.length) continue;
+    if (legend.length && legend.some((e) => e.customData?.legendSig === legendSig(items))) continue;
+    legend.forEach((e) => drop.add(e.id));
+    if (content.length) for (const e of legendFor(content)) add.push({ ...e, frameId: f.id });
+  }
+  if (!drop.size && !add.length) return els;
+  return [...els.map((e) => (drop.has(e.id) ? newElementWith(e, { isDeleted: true }) : e)), ...add];
+}
+
 /** The legend strip stays 28 px below the lowest element of its frame (point extents for arrows), so an arrow added or moved under the content does not run through it. */
 function legendsBelow(els: El[]): El[] {
   const shift = new Map<string, number>();
-  const isLegend = (e: El) => (e.groupIds?.[0] ?? "").startsWith(NOTATION.legendGroup);
   for (const f of els) {
     if (f.type !== "frame" || f.isDeleted) continue;
     const kids = els.filter((e) => e.frameId === f.id && !e.isDeleted), legend = kids.filter(isLegend), content = kids.filter((e) => !isLegend(e));
@@ -328,8 +437,12 @@ function legendsBelow(els: El[]): El[] {
   return shift.size ? els.map((e) => (shift.has(e.id) ? newElementWith(e, { y: e.y + shift.get(e.id)! }) : e)) : els;
 }
 
-/** Frame upkeep after every scene write: new elements join the frame they land on, labels follow, the legend stays below, the frame grows. */
-export const settleFrames = (els: El[], fresh: Set<string> = new Set()): El[] => growFrames(legendsBelow(labelsFollowFrames(joinFrames(els, fresh))));
+/**
+ * Frame upkeep after every scene write: new elements join the frame they land on, labels follow, the legend of each changed frame is
+ * rebuilt and stays below, the frame grows. `changed` defaults to the fresh ids.
+ */
+export const settleFrames = (els: El[], fresh: Set<string> = new Set(), changed: Set<string> = fresh): El[] =>
+  growFrames(legendsBelow(rebuildLegends(labelsFollowFrames(joinFrames(els, fresh)), changed)));
 
 function spaceForLabels(skeleton: El[]): El[] {
   // convertToExcalidrawElements may touch its input and random ids differ per run: pin ids, rebuild from a clone each pass
@@ -366,7 +479,8 @@ function spaceForLabels(skeleton: El[]): El[] {
       field.placed.push(...segsOf(g));
       if (a.label?.text) { const c = labelCenter(g.points.map((p) => [g.x + p[0], g.y + p[1]])); field.obstacles.push(labelBox(a.id, a.label, c[0], c[1])); }
     }
-    fan(routed);
+    const trunk = busRoutes(routed);
+    fan(routed.filter((x) => !trunk.has(x)));
     for (const { e, r } of routed) Object.assign(e.a, geometry(r));
     return convertToExcalidrawElements(sk, { regenerateIds: false });
   };
@@ -433,33 +547,31 @@ function spaceForLabels(skeleton: El[]): El[] {
   return els;
 }
 
+const legendSig = (items: LegendItem[]) => JSON.stringify(items);
+
 /**
- * Legend strip under a framed diagram: one swatch + label per notation kind used, one sample per arrow style used, focal if present.
- * Built by the app so every diagram carries the same legend and the agent never spends tokens on it.
+ * Legend strip under a framed diagram, from meanings only (legendItems, ADR-0011): fills that separate something, each focus color with
+ * its reason, arrow styles when both appear. Nothing to explain = no legend. Every element carries the items' signature in customData.legendSig.
  * ponytail: label widths come from textWidth; the 40 px item gap absorbs the error.
  */
 export function legendFor(els: El[]): El[] {
-  const items: El[] = [];
-  for (const k of KINDS) if (els.some((e) => classify(e) === k.label)) items.push({ label: k.label, swatch: { type: k.type, backgroundColor: k.color, strokeStyle: k.strokeStyle ?? "solid", strokeWidth: k.strokeWidth ?? 1, ...(k.rounded && { roundness: { type: 3 } }) } });
-  if (els.some(isFocal)) items.push({ label: "Focal", swatch: { type: "rectangle", backgroundColor: "transparent", strokeColor: NOTATION.focal.color, strokeWidth: NOTATION.focal.strokeWidth } });
-  const arrows = els.filter((e) => e.type === "arrow");
-  if (arrows.some((a) => a.strokeStyle === "solid" || !a.strokeStyle)) items.push({ label: "Flow / call", arrow: { strokeStyle: "solid" } });
-  if (arrows.some((a) => a.strokeStyle === "dashed" || a.strokeStyle === "dotted")) items.push({ label: "Async / optional / return", arrow: { strokeStyle: "dashed" } });
+  const content = els.filter((e) => !e.isDeleted && !isLegend(e));
+  const items = legendItems(content);
   if (!items.length) return [];
-  const top = els.filter((e) => !e.frameId && !e.containerId && Number.isFinite(e.x));
+  const top = content.filter((e) => e.type !== "frame" && !e.containerId && Number.isFinite(e.x));
   const [x1, , x2, y2] = getCommonBounds(top);
-  const groupIds = [`${NOTATION.legendGroup}${Date.now().toString(36)}`];
-  const text = (x: number, y: number, t: string, fontSize = 14, strokeColor = "#495057") => ({ type: "text", x, y, text: t, fontSize, fontFamily: FONTS.Inter, strokeColor, groupIds });
+  const groupIds = [`${NOTATION.legendGroup}${Date.now().toString(36)}`], customData = { legendSig: legendSig(items) };
+  const text = (x: number, y: number, t: string, fontSize = 14, strokeColor = "#495057") => ({ type: "text", x, y, text: t, fontSize, fontFamily: FONTS.Inter, strokeColor, groupIds, customData });
   const out: El[] = [
-    { type: "line", x: x1, y: y2 + 28, width: x2 - x1, height: 0, points: [[0, 0], [x2 - x1, 0]], strokeColor: "#dee2e6", strokeWidth: 1, roughness: 0, groupIds },
+    { type: "line", x: x1, y: y2 + 28, width: x2 - x1, height: 0, points: [[0, 0], [x2 - x1, 0]], strokeColor: "#dee2e6", strokeWidth: 1, roughness: 0, groupIds, customData },
     text(x1, y2 + 40, "LEGEND", 12, "#868e96"),
   ];
   let x = x1, y = y2 + 68;
   for (const it of items) {
-    const sw = it.swatch ? 28 : 44, w = sw + 8 + textWidth(it.label, 14);
+    const sw = "swatch" in it ? 28 : 44, w = sw + 8 + textWidth(it.label, 14);
     if (x + w > x2 && x > x1) { x = x1; y += 32; }
-    if (it.swatch) out.push({ ...it.swatch, x, y, width: sw, height: 20, fillStyle: "solid", roughness: 0, groupIds });
-    else out.push({ type: "arrow", x, y: y + 10, width: sw, height: 0, points: [[0, 0], [sw, 0]], endArrowhead: "triangle", strokeWidth: 1, roughness: 0, groupIds, ...it.arrow });
+    if ("swatch" in it && it.swatch) { const { rounded, ...s } = it.swatch; out.push({ ...s, ...(rounded && { roundness: { type: 3 } }), x, y, width: sw, height: 20, fillStyle: "solid", roughness: 0, groupIds, customData }); }
+    else if ("arrow" in it) out.push({ type: "arrow", x, y: y + 10, width: sw, height: 0, points: [[0, 0], [sw, 0]], endArrowhead: "triangle", strokeWidth: 1, roughness: 0, groupIds, customData, ...it.arrow });
     out.push(text(x + sw + 8, y + 1, it.label));
     x += w + 40;
   }
@@ -507,6 +619,13 @@ function parkNotes(els: El[]): { els: El[]; parked: string[] } {
     }
   }
   return { els: out, parked: [...moved.keys()] };
+}
+
+/** The optional goal (ADR-0011): one grey line above the content, inside the frame; fontSize 14, so it is not a note. */
+function goalLine(els: El[], goal: string): El {
+  const [x1, y1] = getCommonBounds(els.filter((e) => !e.containerId && Number.isFinite(e.x)));
+  const [g] = convertToExcalidrawElements([{ type: "text", x: x1, y: y1 - 36, text: `Goal: ${goal.trim()}`, fontSize: 14, fontFamily: FONTS.Inter, strokeColor: NOTATION.note.color, customData: { goal: true } } as any], { regenerateIds: true });
+  return g;
 }
 
 /** Wrap a converted batch in one frame named `name` (top-level elements only; nested frames keep their children). */
@@ -586,7 +705,12 @@ function crossingWarnings(els: El[]) {
       if (inBox(first, b) || inBox(last, b)) continue; // the arrow attaches to it
       if (segs.some((sg) => segCrosses(sg[0], sg[1], b))) out.push(`arrow ${a.id} crosses ${e.type} ${e.id}${e.text ? ` "${e.text.slice(0, 24)}"` : ""}`);
     }
-    for (const o of arrows) if (o.id > a.id && segs.some((sg) => segsOf(o).some((sh) => segsAlong(sg, sh)))) out.push(`arrow ${a.id} runs along arrow ${o.id}`);
+    for (const o of arrows) {
+      if (o.id <= a.id) continue;
+      const [as, ae] = endIds(a), [os, oe] = endIds(o);
+      if ((as && as === os) || (ae && ae === oe)) continue; // a shared trunk (tree fan-out, fan-in) runs along on purpose
+      if (segs.some((sg) => segsOf(o).some((sh) => segsAlong(sg, sh)))) out.push(`arrow ${a.id} runs along arrow ${o.id}`);
+    }
   }
   return out;
 }
@@ -595,16 +719,18 @@ function crossingWarnings(els: El[]) {
 export const inspect = (els: El[]): string[] => [...overlapWarnings(els), ...crossingWarnings(els)];
 
 /** Skeleton in; placed-ready elements, parked note ids and warnings out. */
-export function layout(skeleton: El[], opts: { frame?: string } = {}): { elements: El[]; parked: string[]; warnings: string[] } {
+export function layout(skeleton: El[], opts: { frame?: string; goal?: string } = {}): { elements: El[]; parked: string[]; warnings: string[] } {
   // Excalidraw crashes with a bare TypeError when an arrow binds to an arrow or line; say it plainly instead
   const byId = new Map<string, El>(skeleton.map((e) => [e.id, e]));
   for (const e of skeleton) for (const side of ["start", "end"] as const) {
     const target = e[side]?.id && byId.get(e[side].id);
     if (target && (target.type === "arrow" || target.type === "line")) throw new Error(`${e.type} ${e.id} cannot bind its ${side} to ${target.type} ${target.id}; bind to a shape or text, or give x/y/points`);
   }
-  const park = parkNotes(spaceForLabels(withDefaultFont(skeleton)));
-  let els = park.els;
+  const prepared = withMeanings(withDefaultFont(skeleton));
+  const park = parkNotes(spaceForLabels(prepared));
+  let els = inkLabels(park.els, prepared);
   const notation = notationWarnings(els, { framed: !!opts.frame });
+  if (opts.frame && opts.goal) els = [goalLine(els, String(opts.goal)), ...els];
   if (opts.frame) els = wrapInFrame([...els, ...legendFor(els)], String(opts.frame));
   return { elements: els, parked: park.parked, warnings: [...inspect(els), ...notation] };
 }

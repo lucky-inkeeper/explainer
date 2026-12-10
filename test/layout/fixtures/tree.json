@@ -11,7 +11,7 @@
    "y": 52,
    "width": 160,
    "height": 56,
-   "backgroundColor": "#e9ecef",
+   "backgroundColor": "#ffffff",
    "fillStyle": "solid",
    "strokeWidth": 1,
    "label": {
@@ -25,7 +25,7 @@
    "y": -52,
    "width": 160,
    "height": 56,
-   "backgroundColor": "#e9ecef",
+   "backgroundColor": "#ffffff",
    "fillStyle": "solid",
    "strokeWidth": 1,
    "label": {
@@ -39,7 +39,7 @@
    "y": 52,
    "width": 160,
    "height": 56,
-   "backgroundColor": "#e9ecef",
+   "backgroundColor": "#ffffff",
    "fillStyle": "solid",
    "strokeWidth": 1,
    "label": {
@@ -53,7 +53,7 @@
    "y": 156,
    "width": 160,
    "height": 56,
-   "backgroundColor": "#e9ecef",
+   "backgroundColor": "#ffffff",
    "fillStyle": "solid",
    "strokeWidth": 1,
    "label": {
@@ -67,7 +67,7 @@
    "y": -156,
    "width": 160,
    "height": 56,
-   "backgroundColor": "#e9ecef",
+   "backgroundColor": "#ffffff",
    "fillStyle": "solid",
    "strokeWidth": 1,
    "label": {
@@ -81,7 +81,7 @@
    "y": -52,
    "width": 160,
    "height": 56,
-   "backgroundColor": "#e9ecef",
+   "backgroundColor": "#ffffff",
    "fillStyle": "solid",
    "strokeWidth": 1,
    "label": {
@@ -95,9 +95,9 @@
    "y": 52,
    "width": 160,
    "height": 56,
-   "backgroundColor": "#e9ecef",
+   "backgroundColor": "#ffffff",
    "fillStyle": "solid",
-   "strokeColor": "#e8590c",
+   "strokeColor": "#0072b2", "focalReason": "Fixture focus",
    "strokeWidth": 2,
    "label": {
     "text": "renderer/"
@@ -110,7 +110,7 @@
    "y": 0,
    "width": 160,
    "height": 56,
-   "backgroundColor": "#e9ecef",
+   "backgroundColor": "#ffffff",
    "fillStyle": "solid",
    "strokeWidth": 1,
    "label": {
@@ -124,7 +124,7 @@
    "y": 104,
    "width": 160,
    "height": 56,
-   "backgroundColor": "#e9ecef",
+   "backgroundColor": "#ffffff",
    "fillStyle": "solid",
    "strokeWidth": 1,
    "label": {

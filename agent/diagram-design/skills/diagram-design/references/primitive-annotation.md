@@ -9,8 +9,8 @@ Use for an aside that marks a detail without competing with the diagram grammar.
 ## Rules
 - The dashed leader separates the callout from primary arrows, which are solid.
 - Place callouts in the margins (top-right, bottom-left), never inside the active diagram area.
-- Max 2 callouts per diagram. More is commentary, not signal.
-- A focal callout uses `strokeColor "#e8590c"` on both the text and the leader.
+- Few callouts. More is commentary, not signal.
+- A focal callout uses the focus color of its node's `focalReason` on both the text and the leader.
 
 ## Anti-patterns
 - A solid leader (reads as a flow arrow).

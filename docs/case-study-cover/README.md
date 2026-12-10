@@ -22,3 +22,12 @@ A portrait version (540×960, 9:16) for screens under 600 px. The diagram is the
 2. Serve this folder, then `PHONE=1 PORT=<port> node record.mjs` writes `frames-phone/`.
 3. `ffmpeg -framerate 30 -i frames-phone/%04d.png -vf scale=800:-2 -c:v libx264 -pix_fmt yuv420p -crf 26 -movflags +faststart explainer-cover-phone.mp4`
 4. Upload it in the CMS as Cover (phone).
+
+## Card cover
+
+A 4:3 version (960×720) for the cards on the portfolio Home. The diagram is the frame "Explainer case study cover (card)" in the same drawing: two rows, no legend. `index-card.html` is `index.html` with the card layers and a CSS block at the end of the style.
+
+1. `CARD=1 MOD_URL=... node export-layers.mjs` writes `layers-card/`. Paste the SVGs into `index-card.html`.
+2. Serve this folder, then `CARD=1 PORT=<port> node record.mjs` writes `frames-card/`.
+3. `ffmpeg -framerate 30 -i frames-card/%04d.png -vf scale=1200:-2 -c:v libx264 -pix_fmt yuv420p -crf 26 -movflags +faststart explainer-cover-card.mp4`
+4. Upload it in the CMS as Cover (card).

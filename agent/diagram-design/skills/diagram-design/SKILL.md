@@ -6,7 +6,7 @@ license: MIT, ported from cathrynlavery/diagram-design (see UPSTREAM.md)
 
 # Diagram design for the Explainer canvas
 
-Output is NOT an HTML or SVG file. Output is one `draw_elements` batch (or `draw_mermaid` for auto layout). The NOTATION in the MCP server instructions (shape + color per kind, one frame per diagram, section containers) always applies. This skill adds three things: which type to draw, how to lay it out, what to leave out.
+Output is NOT an HTML or SVG file. Output is one `draw_elements` batch (or `draw_mermaid` when Mermaid should place the boxes; its result becomes the same elements). The NOTATION in the MCP server instructions (shape + color per kind, one frame per diagram, section containers) always applies. This skill adds three things: which type to draw, how to lay it out, what to leave out.
 
 ## 1. Philosophy
 
@@ -14,7 +14,8 @@ The highest-quality move is usually deletion.
 
 - Every node is one distinct idea. Two nodes that always travel together are one node.
 - Every arrow carries information. If the layout makes the relation obvious, remove the arrow.
-- Accent is editorial, not a flag. Give the focal treatment to 1-2 nodes per diagram. On 5 nodes the signal is gone.
+- Accent is editorial, not a flag. Focus only what matters in this conversation (or your own concern, "💡 ..."); no focus is fine. When most nodes are in focus, the signal is gone.
+- Every color says something or it is not there: Item (`#ffffff`) by default, kinds only when the kind difference matters to this reader.
 - The diagram is done when nothing can be removed, not when everything is added.
 - Do not draw a list (answer with a short table in chat) or a one-shape diagram (write the sentence).
 
@@ -60,13 +61,13 @@ Read the chosen reference before drawing. Then draw at once. Do not ask for appr
 | dot `r=4` or `r=6` | ellipse 12x12 or 16x16, `backgroundColor "#1e1e1e"`, `fillStyle "solid"` |
 | hairline, default, strong stroke | `strokeWidth` 1, 1, 2 |
 | dashed, optional, async, return | `strokeStyle "dashed"` |
-| accent, coral, focal | focal treatment: `strokeColor "#e8590c"`, `strokeWidth 2`; fill stays the kind color. At most 2 per diagram |
+| accent, coral, focal, "focal color" | focal treatment: `focalReason` (the reason, shown in the legend) + a soft, color-blind-safe `strokeColor` you pick (e.g. `#0072B2`, `#D55E00`); one color per reason. On a text or arrow, use the same color and put the reason on the node it belongs to |
 | muted text, eyebrow, mono, sublabel, tag, chip | text element, `fontFamily 102`, `fontSize 14`, `strokeColor "#868e96"`; a chip is that text inside a small grey rectangle |
 | zone, boundary, lane, fragment frame, containment | the Section container from the MCP server instructions: `#f8f9fa` dashed rectangle listed before its members, title text top-left, shared `groupIds` |
 | orthogonal or elbow connector | `elbowed: true` on a bound arrow; the app routes it with right angles (facing sides, one bend pair). Still put nodes on shared rows and columns so most arrows need no bend |
 | bridge or hop at a crossing | not available; reorder nodes so arrows do not cross |
 | label mask, label margin | not needed; the app widens gaps so arrow labels fit |
-| legend strip | the app adds one under every framed diagram (kinds and arrow styles used); never draw one |
+| legend strip | the app builds it from the meanings (kinds that separate something, each focus reason, both arrow styles); none when nothing needs explaining; never draw one |
 | open arrowhead (async, fire-and-forget) | `strokeStyle "dashed"`, `endArrowhead "arrow"`; sync call = solid, `endArrowhead "triangle"` |
 | filled marker on return | dashed line, `endArrowhead "triangle"` |
 | Geist, Geist Mono, Instrument Serif | not used; `fontFamily 101` (hand) for labels, `102` (Inter) for notes and code-like text |
@@ -79,7 +80,7 @@ Read the chosen reference before drawing. Then draw at once. Do not ask for appr
 - Gaps of 60-120 px between nodes. 24 px padding inside a section. 16 px between a section title and its first member.
 - Sections before their members. Arrows in the same call as their shapes, bound by id. `elbowed: true` when source and target are not on one row or column.
 - Label every decision branch and every handoff arrow: a short verb or condition, 1-4 words.
-- Give the focal treatment to the node the reader must notice. Never more than 2.
+- Give the focal treatment to the node the reader must notice, with its `focalReason`. "Focal rules" in the type references are suggestions; the conversation decides.
 - Draw first. Fix the `warnings` from the tool result. Then answer.
 
 ## 5. Universal anti-patterns

@@ -11,7 +11,7 @@
    "y": 60,
    "width": 240,
    "height": 132,
-   "backgroundColor": "#b2f2bb",
+   "backgroundColor": "#ffffff",
    "fillStyle": "solid",
    "roundness": {
     "type": 3
@@ -46,12 +46,12 @@
    "y": 60,
    "width": 240,
    "height": 154,
-   "backgroundColor": "#b2f2bb",
+   "backgroundColor": "#ffffff",
    "fillStyle": "solid",
    "roundness": {
     "type": 3
    },
-   "strokeColor": "#e8590c",
+   "strokeColor": "#0072b2", "focalReason": "Fixture focus",
    "strokeWidth": 2,
    "groupIds": [
     "gPost"
@@ -82,7 +82,7 @@
    "y": 60,
    "width": 240,
    "height": 110,
-   "backgroundColor": "#b2f2bb",
+   "backgroundColor": "#ffffff",
    "fillStyle": "solid",
    "roundness": {
     "type": 3
@@ -117,7 +117,7 @@
    "y": 420,
    "width": 240,
    "height": 154,
-   "backgroundColor": "#b2f2bb",
+   "backgroundColor": "#ffffff",
    "fillStyle": "solid",
    "roundness": {
     "type": 3

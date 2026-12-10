@@ -55,6 +55,7 @@ export interface Api {
   invoke(ch: "drawings:move", path: string, folder: string | null): Promise<string>;
   invoke(ch: "drawings:delete", path: string): Promise<void>;
   invoke(ch: "drawings:newFolder", name: string): Promise<void>;
+  invoke(ch: "drawings:create", name: string): Promise<{ path: string; name: string; created: boolean }>;
   invoke(ch: "drawings:renameFolder", name: string, next: string): Promise<void>;
   invoke(ch: "drawings:deleteFolder", name: string): Promise<void>;
   invoke(ch: "drawings:thumb", path: string, mtime: number): Promise<string | null>;

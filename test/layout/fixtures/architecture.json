@@ -108,7 +108,7 @@
    "height": 72,
    "backgroundColor": "#a5d8ff",
    "fillStyle": "solid",
-   "strokeColor": "#e8590c",
+   "strokeColor": "#0072b2", "focalReason": "Fixture focus",
    "strokeWidth": 2,
    "groupIds": [
     "g-app"
@@ -176,7 +176,7 @@
    "roundness": {
     "type": 3
    },
-   "strokeColor": "#e8590c",
+   "strokeColor": "#0072b2", "focalReason": "Fixture focus",
    "strokeWidth": 2,
    "groupIds": [
     "g-data"

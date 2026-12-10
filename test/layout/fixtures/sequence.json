@@ -347,7 +347,7 @@
     ]
    ],
    "endArrowhead": "triangle",
-   "strokeColor": "#e8590c",
+   "strokeColor": "#0072b2", "focalReason": "Fixture focus",
    "strokeWidth": 2,
    "label": {
     "text": "201 confirmed",

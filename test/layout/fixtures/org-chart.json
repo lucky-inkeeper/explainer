@@ -28,7 +28,7 @@
    "height": 76,
    "backgroundColor": "#a5d8ff",
    "fillStyle": "solid",
-   "strokeColor": "#e8590c",
+   "strokeColor": "#0072b2", "focalReason": "Fixture focus",
    "strokeWidth": 2,
    "label": {
     "text": "Tier 1 Pod\n#support-tier1",
@@ -59,7 +59,7 @@
    "height": 76,
    "backgroundColor": "#ffc9c9",
    "fillStyle": "solid",
-   "strokeColor": "#e8590c",
+   "strokeColor": "#0072b2", "focalReason": "Fixture focus",
    "strokeWidth": 2,
    "label": {
     "text": "Eng On-call\nPagerDuty: page-eng",

@@ -186,7 +186,7 @@
    "height": 60,
    "backgroundColor": "#a5d8ff",
    "fillStyle": "solid",
-   "strokeColor": "#e8590c",
+   "strokeColor": "#0072b2", "focalReason": "Fixture focus",
    "strokeWidth": 2,
    "groupIds": [
     "g-rec"
@@ -253,7 +253,7 @@
    "height": 60,
    "backgroundColor": "#ffec99",
    "fillStyle": "solid",
-   "strokeColor": "#e8590c",
+   "strokeColor": "#0072b2", "focalReason": "Fixture focus",
    "strokeWidth": 2,
    "groupIds": [
     "g-cand"

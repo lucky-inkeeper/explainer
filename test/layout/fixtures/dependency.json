@@ -11,7 +11,7 @@
    "y": 40,
    "width": 160,
    "height": 56,
-   "backgroundColor": "#e9ecef",
+   "backgroundColor": "#ffffff",
    "fillStyle": "solid",
    "strokeWidth": 1,
    "label": {
@@ -25,7 +25,7 @@
    "y": 40,
    "width": 160,
    "height": 56,
-   "backgroundColor": "#e9ecef",
+   "backgroundColor": "#ffffff",
    "fillStyle": "solid",
    "strokeWidth": 1,
    "label": {
@@ -39,7 +39,7 @@
    "y": 40,
    "width": 160,
    "height": 56,
-   "backgroundColor": "#e9ecef",
+   "backgroundColor": "#ffffff",
    "fillStyle": "solid",
    "strokeWidth": 1,
    "label": {
@@ -53,7 +53,7 @@
    "y": 220,
    "width": 160,
    "height": 56,
-   "backgroundColor": "#e9ecef",
+   "backgroundColor": "#ffffff",
    "fillStyle": "solid",
    "strokeWidth": 1,
    "label": {
@@ -67,7 +67,7 @@
    "y": 220,
    "width": 160,
    "height": 56,
-   "backgroundColor": "#e9ecef",
+   "backgroundColor": "#ffffff",
    "fillStyle": "solid",
    "strokeWidth": 1,
    "label": {
@@ -81,7 +81,7 @@
    "y": 400,
    "width": 160,
    "height": 56,
-   "backgroundColor": "#e9ecef",
+   "backgroundColor": "#ffffff",
    "fillStyle": "solid",
    "strokeWidth": 1,
    "label": {
@@ -260,7 +260,7 @@
    "endArrowhead": "triangle",
    "strokeWidth": 2,
    "strokeStyle": "dashed",
-   "strokeColor": "#e8590c",
+   "strokeColor": "#0072b2", "focalReason": "Fixture focus",
    "elbowed": true,
    "label": {
     "text": "CYCLE",

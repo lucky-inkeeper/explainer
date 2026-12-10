@@ -27,7 +27,7 @@
    "height": 100,
    "backgroundColor": "#ffd8a8",
    "fillStyle": "solid",
-   "strokeColor": "#e8590c",
+   "strokeColor": "#0072b2", "focalReason": "Fixture focus",
    "strokeWidth": 2,
    "label": {
     "text": "Email known?"
@@ -42,7 +42,7 @@
    "height": 60,
    "backgroundColor": "#a5d8ff",
    "fillStyle": "solid",
-   "strokeColor": "#e8590c",
+   "strokeColor": "#0072b2", "focalReason": "Fixture focus",
    "strokeWidth": 2,
    "label": {
     "text": "Show generic success"

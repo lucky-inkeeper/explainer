@@ -1,6 +1,6 @@
 # ADR-0003: Fixed notation, automatic label spacing, web fonts as extra font ids
 
-Date: 2026-08-29. Status: accepted.
+Date: 2026-08-29. Status: accepted. Partly replaced by ADR-0011 (focal treatment, legend strip, limits on focal and notes).
 
 ## Decision
 - The agent must use one symbol per kind (ellipse/yellow user action, rectangle/blue system step, diamond/orange decision, dashed purple data, rounded green DB, red external service, grey note) and draw a legend once per scene. Enforced by the system prompt, not by code.
